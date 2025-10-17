@@ -85,6 +85,11 @@ pytest -q
 pre-commit run --all-files
 ```
 
+### Ветки и PR (P02)
+- Рабочие ветки: `p02-<short-topic>` (одна тема — один PR).
+- PR открывается в `main` по шаблону, без прямых пушей в `main`.
+- Требование: зелёный статус CI `CI / build`.
+
 ## Тесты
 ```bash
 pytest -q
