@@ -1,0 +1,4 @@
+line-length = 100
+select = ["E", "F", "W", "I"]
+target-version = "py311"
+exclude = ["venv", ".venv", "build", "dist"]
