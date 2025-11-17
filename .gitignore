@@ -14,3 +14,10 @@ build/
 .idea/
 # OS
 .DS_Store
+
+# Test databases
+*.db
+debug_test*.db
+simple_test.db
+test_debug.db
+test_study_notes.db
