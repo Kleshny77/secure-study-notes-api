@@ -1,0 +1,6 @@
+# Trivy ignore file for known false positives or accepted risks
+# Format: CVE-ID or vulnerability ID
+
+# Example (uncomment and add actual CVE IDs if needed):
+# CVE-2024-XXXXX  # Reason: false positive / accepted risk / fixed in next version
+
