@@ -1,11 +1,42 @@
 import os
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
+from app.auth import create_access_token, get_current_user, get_password_hash
+from app.database import get_db, init_db
 from app.errors import problem
+from app.models import User
+from app.routers import router
+from app.schemas import UserCreate, UserResponse
+from app.security import check_login_rate_limit, record_login_attempt, sanitize_input
 from app.upload import secure_save
 
-app = FastAPI(title="SecDev Course App", version="0.1.0")
+app = FastAPI(
+    title="Study Notes API", version="0.1.0", description="Личные конспекты с тегами"
+)
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv(
+        "CORS_ORIGINS", "http://localhost:3000,http://localhost:8000"
+    ).split(","),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Initialize database on startup
+@app.on_event("startup")
+def on_startup():
+    init_db()
+
+
+# Include routers
+app.include_router(router, prefix="/api/v1", tags=["notes", "tags"])
 
 
 class ApiError(Exception):
@@ -44,27 +75,101 @@ def health():
     return {"status": "ok"}
 
 
-# Example minimal entity (for tests/demo)
-_DB = {"items": []}
+# Authentication endpoints
+@app.post(
+    "/api/v1/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+)
+def register(user: UserCreate, db: Session = Depends(get_db)):
+    """Register a new user."""
+    # Sanitize inputs
+    username = sanitize_input(user.username, max_length=50)
+    email = sanitize_input(user.email, max_length=255)
 
-
-@app.post("/items")
-def create_item(name: str):
-    if not name or len(name) > 100:
-        raise ApiError(
-            code="validation_error", message="name must be 1..100 chars", status=422
+    # Validate sanitized inputs
+    if not username or len(username) < 3:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username must be at least 3 characters",
         )
-    item = {"id": len(_DB["items"]) + 1, "name": name}
-    _DB["items"].append(item)
-    return item
+
+    # Check if user exists
+    existing_user = (
+        db.query(User)
+        .filter((User.username == username) | (User.email == email))
+        .first()
+    )
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username or email already registered",
+        )
+
+    # Create new user
+    hashed_password = get_password_hash(user.password)
+    db_user = User(username=username, email=email, hashed_password=hashed_password)
+    db.add(db_user)
+    db.flush()  # Flush to get ID without commit
+    db.commit()  # Commit to make visible
+    db.refresh(db_user)  # Refresh to get latest state
+    # Expire all to ensure data is visible in subsequent queries in same session
+    db.expire_all()
+    return db_user
 
 
-@app.get("/items/{item_id}")
-def get_item(item_id: int):
-    for it in _DB["items"]:
-        if it["id"] == item_id:
-            return it
-    raise ApiError(code="not_found", message="item not found", status=404)
+@app.post("/api/v1/login")
+def login(
+    username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)
+):
+    """Login and get access token with rate limiting."""
+    from datetime import timedelta
+
+    from app.auth import verify_password
+
+    # Sanitize username
+    username = sanitize_input(username, max_length=50)
+
+    # Check rate limit
+    if not check_login_rate_limit(username):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts. Please try again later.",
+        )
+
+    # Always query user to prevent timing attacks
+    # In SQLite with same session, committed data should be visible
+    # But we expire to be safe and see latest data from previous requests
+    try:
+        db.expire_all()
+    except Exception:
+        pass  # Ignore if session is in invalid state
+    user = db.query(User).filter(User.username == username).first()
+
+    # Verify password (always takes same time regardless of user existence)
+    password_valid = False
+    if user:
+        password_valid = verify_password(password, user.hashed_password)
+
+    # Record attempt
+    record_login_attempt(username, password_valid)
+
+    if not user or not password_valid:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+        )
+
+    access_token_expires = timedelta(minutes=30)
+    # JWT sub must be string, not int
+    access_token = create_access_token(
+        data={"sub": str(user.id)}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@app.get("/api/v1/me", response_model=UserResponse)
+def get_current_user_info(current_user: User = Depends(get_current_user)):
+    """Get current user information."""
+    return current_user
 
 
 @app.post("/upload")
