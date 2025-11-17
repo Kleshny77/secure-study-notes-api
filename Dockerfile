@@ -17,6 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 # Copy application code and run tests
 COPY . .
+ENV PYTHONPATH=/app
 RUN pytest -q
 
 # Create wheels for production dependencies only
