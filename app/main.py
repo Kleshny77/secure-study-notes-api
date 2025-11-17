@@ -1,6 +1,7 @@
 import os
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
@@ -67,6 +68,25 @@ async def http_exception_handler(request: Request, exc: HTTPException):
         title="HTTP Error",
         detail=detail,
         type_="https://api.example.com/problems/http_error",
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Handle Pydantic validation errors with RFC 7807 format."""
+    errors = exc.errors()
+    # Формируем детальное сообщение об ошибках валидации
+    error_messages = []
+    for error in errors:
+        loc = ".".join(str(loc_item) for loc_item in error["loc"])
+        msg = error["msg"]
+        error_messages.append(f"{loc}: {msg}")
+    detail = "; ".join(error_messages)
+    return problem(
+        status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        title="Validation Error",
+        detail=detail,
+        type_="https://api.example.com/problems/validation_error",
     )
 
 
