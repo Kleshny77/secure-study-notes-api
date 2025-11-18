@@ -110,7 +110,12 @@ jobs:
 
       - name: Verify container runs as non-root
         run: |
-          docker run --rm study-notes-api:latest id -u | grep -v "^0$" || (echo "Container runs as root!" && exit 1)
+          USER_ID=$(docker run --rm --entrypoint id study-notes-api:latest -u)
+          if [ "$USER_ID" = "0" ]; then
+            echo "Container runs as root!"
+            exit 1
+          fi
+          echo "Container runs as user ID: $USER_ID"
 
       - name: Verify security hardening
         run: |
