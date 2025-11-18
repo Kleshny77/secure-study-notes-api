@@ -12,16 +12,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy and install Python dependencies
 COPY requirements.txt requirements-dev.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir --upgrade pip==25.3 && \
     pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
 
 # Copy application code and run tests
 COPY . .
 ENV PYTHONPATH=/app
-RUN pytest -q
-
-# Create wheels for production dependencies only
-RUN pip wheel --no-cache-dir --wheel-dir=/wheels -r requirements.txt
+RUN pytest -q && \
+    pip wheel --no-cache-dir --wheel-dir=/wheels -r requirements.txt
 
 # Runtime stage
 # Using pinned version for reproducibility
