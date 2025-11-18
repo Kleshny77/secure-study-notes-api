@@ -8,7 +8,7 @@ select = ["E","F","W","I"]
 
 [tool.isort]
 profile = "black"
-line_length = 100
+line_length = 88
 
 [tool.mypy]
 python_version = "3.11"
