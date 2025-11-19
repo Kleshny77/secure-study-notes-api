@@ -127,6 +127,9 @@ jobs:
 
       - name: Test healthcheck
         run: |
+          # Create directories with proper permissions
+          mkdir -p /tmp/test-data /tmp/test-uploads
+          chmod 777 /tmp/test-data /tmp/test-uploads
           docker run -d --name test-container -p 8000:8000 \
             --security-opt no-new-privileges:true \
             --cap-drop=ALL --cap-add=NET_BIND_SERVICE \
