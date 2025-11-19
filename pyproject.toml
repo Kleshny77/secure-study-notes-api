@@ -5,6 +5,7 @@ exclude = ["venv",".venv","build","dist"]
 
 [tool.ruff.lint]
 select = ["E","F","W","I"]
+ignore = ["B008"]  # Allow function calls in argument defaults (needed for FastAPI Depends)
 
 [tool.isort]
 profile = "black"
