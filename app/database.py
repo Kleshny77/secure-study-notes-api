@@ -1,9 +1,14 @@
 """Database configuration and session management."""
 
 import os
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
+
+# Ensure data directory exists
+DATA_DIR = Path("/app/data")
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # SQLite database
 SQLALCHEMY_DATABASE_URL = os.getenv(
