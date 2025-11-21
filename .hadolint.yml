@@ -1,0 +1,12 @@
+# Hadolint configuration
+ignored:
+  - DL3008  # Pin versions in apt get install
+  - DL3009  # Delete the apt-get lists after installing something
+  - DL3013  # Pin versions in pip (not always possible with --upgrade)
+  - DL3015  # Avoid additional packages by using `--no-install-recommends`
+  - DL3059  # Multiple consecutive RUN (needed for clarity and caching)
+  - DL4006  # Set the `SHELL` option -o pipefail before RUN with a pipe in
+
+trustedRegistries:
+  - docker.io
+  - registry.hub.docker.com

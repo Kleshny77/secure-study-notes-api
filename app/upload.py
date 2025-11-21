@@ -77,5 +77,5 @@ def secure_save(base_dir: str, filename_hint: str, data: bytes) -> tuple[bool, s
         with open(path, "wb") as f:
             f.write(data)
         return True, str(path)
-    except (OSError, IOError) as e:
+    except OSError as e:
         return False, f"write_error: {str(e)}"

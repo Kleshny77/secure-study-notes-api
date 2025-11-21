@@ -1,12 +1,15 @@
 [tool.ruff]
 line-length = 100
-select = ["E","F","W","I"]
 target-version = "py311"
 exclude = ["venv",".venv","build","dist"]
 
+[tool.ruff.lint]
+select = ["E","F","W","I"]
+ignore = ["B008"]  # Allow function calls in argument defaults (needed for FastAPI Depends)
+
 [tool.isort]
 profile = "black"
-line_length = 100
+line_length = 88
 
 [tool.mypy]
 python_version = "3.11"
