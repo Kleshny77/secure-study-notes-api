@@ -1,7 +1,6 @@
 # Study Notes API
 
-![CI Minimal](https://github.com/Kleshny77/course-project-Kleshny77/actions/workflows/ci-minimal.yml/badge.svg)
-![CI Full](https://github.com/Kleshny77/course-project-Kleshny77/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Kleshny77/course-project-Kleshny77/actions/workflows/ci-minimal.yml/badge.svg)
 
 Сервис для создания личных конспектов с тегами на базе FastAPI.
 
