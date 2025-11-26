@@ -56,6 +56,8 @@ jobs:
         run: isort --check-only .
 
       - name: Run tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           mkdir -p reports
           pytest -q --maxfail=1 --disable-warnings --junitxml=reports/junit.xml
