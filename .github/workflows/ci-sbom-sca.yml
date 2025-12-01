@@ -1,0 +1,147 @@
+name: Security - SBOM & SCA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.py"
+      - "requirements*.txt"
+      - ".github/workflows/ci-sbom-sca.yml"
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "requirements*.txt"
+      - ".github/workflows/ci-sbom-sca.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sbom-sca-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom_sca:
+    name: Generate SBOM & Run SCA
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Ensure evidence directories
+        run: |
+          mkdir -p EVIDENCE/P09
+          echo "Creating evidence directory for SBOM & SCA artifacts"
+
+      - name: Generate SBOM (Syft CycloneDX)
+        run: |
+          echo "Generating SBOM with Syft (CycloneDX JSON format)"
+          docker run --rm \
+            -v ${{ github.workspace }}:/work \
+            -w /work \
+            anchore/syft:v1.18.1 \
+            packages dir:. \
+            -o cyclonedx-json \
+            > EVIDENCE/P09/sbom.json
+          
+          echo "SBOM generated at EVIDENCE/P09/sbom.json"
+          echo "SBOM_COMMIT=${{ github.sha }}" >> $GITHUB_ENV
+          echo "SBOM_REF=${{ github.ref_name }}" >> $GITHUB_ENV
+          
+          # Add metadata
+          echo "{\"commit\": \"${{ github.sha }}\", \"ref\": \"${{ github.ref_name }}\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > EVIDENCE/P09/sbom_metadata.json
+
+      - name: SCA Scan (Grype)
+        run: |
+          echo "Running SCA scan with Grype"
+          set -e
+          docker run --rm \
+            -v ${{ github.workspace }}:/work \
+            -w /work \
+            anchore/grype:v0.84.0 \
+            sbom:/work/EVIDENCE/P09/sbom.json \
+            -o json \
+            > EVIDENCE/P09/sca_report.json || true
+          
+          echo "SCA report generated at EVIDENCE/P09/sca_report.json"
+
+      - name: Generate SCA summary
+        run: |
+          echo "# SCA Summary" > EVIDENCE/P09/sca_summary.md
+          echo "" >> EVIDENCE/P09/sca_summary.md
+          echo "**Commit:** \`${{ github.sha }}\`" >> EVIDENCE/P09/sca_summary.md
+          echo "**Branch:** \`${{ github.ref_name }}\`" >> EVIDENCE/P09/sca_summary.md
+          echo "**Scan Date:** $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> EVIDENCE/P09/sca_summary.md
+          echo "**Tools:** Syft v1.18.1 (SBOM), Grype v0.84.0 (SCA)" >> EVIDENCE/P09/sca_summary.md
+          echo "" >> EVIDENCE/P09/sca_summary.md
+          echo "## Vulnerability Summary" >> EVIDENCE/P09/sca_summary.md
+          echo "" >> EVIDENCE/P09/sca_summary.md
+          
+          # Count vulnerabilities by severity
+          if [ -f EVIDENCE/P09/sca_report.json ]; then
+            CRITICAL=$(jq '[.matches[]? | select(.vulnerability.severity=="Critical")] | length' EVIDENCE/P09/sca_report.json || echo 0)
+            HIGH=$(jq '[.matches[]? | select(.vulnerability.severity=="High")] | length' EVIDENCE/P09/sca_report.json || echo 0)
+            MEDIUM=$(jq '[.matches[]? | select(.vulnerability.severity=="Medium")] | length' EVIDENCE/P09/sca_report.json || echo 0)
+            LOW=$(jq '[.matches[]? | select(.vulnerability.severity=="Low")] | length' EVIDENCE/P09/sca_report.json || echo 0)
+            NEGLIGIBLE=$(jq '[.matches[]? | select(.vulnerability.severity=="Negligible")] | length' EVIDENCE/P09/sca_report.json || echo 0)
+            UNKNOWN=$(jq '[.matches[]? | select(.vulnerability.severity=="Unknown")] | length' EVIDENCE/P09/sca_report.json || echo 0)
+            
+            echo "| Severity | Count |" >> EVIDENCE/P09/sca_summary.md
+            echo "|----------|-------|" >> EVIDENCE/P09/sca_summary.md
+            echo "| Critical | $CRITICAL |" >> EVIDENCE/P09/sca_summary.md
+            echo "| High | $HIGH |" >> EVIDENCE/P09/sca_summary.md
+            echo "| Medium | $MEDIUM |" >> EVIDENCE/P09/sca_summary.md
+            echo "| Low | $LOW |" >> EVIDENCE/P09/sca_summary.md
+            echo "| Negligible | $NEGLIGIBLE |" >> EVIDENCE/P09/sca_summary.md
+            echo "| Unknown | $UNKNOWN |" >> EVIDENCE/P09/sca_summary.md
+            echo "" >> EVIDENCE/P09/sca_summary.md
+            
+            # List Critical and High vulnerabilities
+            if [ "$CRITICAL" -gt 0 ] || [ "$HIGH" -gt 0 ]; then
+              echo "## Critical & High Severity Vulnerabilities" >> EVIDENCE/P09/sca_summary.md
+              echo "" >> EVIDENCE/P09/sca_summary.md
+              jq -r '.matches[]? | select(.vulnerability.severity=="Critical" or .vulnerability.severity=="High") | "- **\(.vulnerability.id)** (\(.vulnerability.severity)) in `\(.artifact.name)@\(.artifact.version)` - \(.vulnerability.description // "No description")"' EVIDENCE/P09/sca_report.json >> EVIDENCE/P09/sca_summary.md || true
+              echo "" >> EVIDENCE/P09/sca_summary.md
+            fi
+            
+            echo "## Action Items" >> EVIDENCE/P09/sca_summary.md
+            echo "" >> EVIDENCE/P09/sca_summary.md
+            echo "- Review findings in \`EVIDENCE/P09/sca_report.json\`" >> EVIDENCE/P09/sca_summary.md
+            echo "- Check \`policy/waivers.yml\` for accepted risks" >> EVIDENCE/P09/sca_summary.md
+            echo "- Update dependencies where fixes are available" >> EVIDENCE/P09/sca_summary.md
+            echo "- Create Issues for vulnerabilities requiring attention" >> EVIDENCE/P09/sca_summary.md
+          else
+            echo "⚠️ SCA report not found" >> EVIDENCE/P09/sca_summary.md
+          fi
+
+      - name: Display summary
+        if: always()
+        run: cat EVIDENCE/P09/sca_summary.md || echo "Summary not available"
+
+      - name: Upload SBOM & SCA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P09_SBOM_SCA_Evidence
+          path: EVIDENCE/P09/
+          retention-days: 90
+
+      - name: Comment on PR (if applicable)
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (fs.existsSync('EVIDENCE/P09/sca_summary.md')) {
+              const summary = fs.readFileSync('EVIDENCE/P09/sca_summary.md', 'utf8');
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## 🔍 SBOM & SCA Scan Results\n\n${summary}\n\n📦 Full artifacts available in Actions run.`
+              });
+            }
+

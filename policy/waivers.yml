@@ -1,0 +1,29 @@
+# Policy: Waivers for SBOM & SCA findings
+# See project/69_sbom-vuln-mgmt.md for policy details
+
+waivers: []
+
+# Example waiver structure:
+# waivers:
+#   - id: "CVE-2024-XXXX"
+#     package: "example-lib"
+#     version: "1.2.3"
+#     severity: "High"
+#     reason: "Transitive dependency; no fix available; component not in production path."
+#     issue: "https://github.com/<org>/<repo>/issues/123"
+#     expires_at: "2025-12-31"
+#     approved_by: "security-team@example.org"
+#     notes: "Will re-evaluate when upstream releases fix"
+
+# Guidelines:
+# - Only create waivers for vulnerabilities that:
+#   1. Have no fix available
+#   2. Are not exploitable in our usage context
+#   3. Are in transitive dependencies we cannot easily replace
+# - All waivers must have:
+#   - Clear reason and justification
+#   - Link to tracking Issue/PR
+#   - Expiration date (max 6 months for High/Critical)
+#   - Approval from security reviewer
+# - Review waivers regularly before expiration
+
