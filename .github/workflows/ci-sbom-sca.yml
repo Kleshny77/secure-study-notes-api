@@ -43,15 +43,15 @@ jobs:
           docker run --rm \
             -v ${{ github.workspace }}:/work \
             -w /work \
-            anchore/syft:v1.18.1 \
+            anchore/syft:latest \
             packages dir:. \
             -o cyclonedx-json \
             > EVIDENCE/P09/sbom.json
-          
+
           echo "SBOM generated at EVIDENCE/P09/sbom.json"
           echo "SBOM_COMMIT=${{ github.sha }}" >> $GITHUB_ENV
           echo "SBOM_REF=${{ github.ref_name }}" >> $GITHUB_ENV
-          
+
           # Add metadata
           echo "{\"commit\": \"${{ github.sha }}\", \"ref\": \"${{ github.ref_name }}\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > EVIDENCE/P09/sbom_metadata.json
 
@@ -62,11 +62,11 @@ jobs:
           docker run --rm \
             -v ${{ github.workspace }}:/work \
             -w /work \
-            anchore/grype:v0.84.0 \
+            anchore/grype:latest \
             sbom:/work/EVIDENCE/P09/sbom.json \
             -o json \
             > EVIDENCE/P09/sca_report.json || true
-          
+
           echo "SCA report generated at EVIDENCE/P09/sca_report.json"
 
       - name: Generate SCA summary
@@ -76,11 +76,11 @@ jobs:
           echo "**Commit:** \`${{ github.sha }}\`" >> EVIDENCE/P09/sca_summary.md
           echo "**Branch:** \`${{ github.ref_name }}\`" >> EVIDENCE/P09/sca_summary.md
           echo "**Scan Date:** $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> EVIDENCE/P09/sca_summary.md
-          echo "**Tools:** Syft v1.18.1 (SBOM), Grype v0.84.0 (SCA)" >> EVIDENCE/P09/sca_summary.md
+          echo "**Tools:** Syft (latest), Grype (latest)" >> EVIDENCE/P09/sca_summary.md
           echo "" >> EVIDENCE/P09/sca_summary.md
           echo "## Vulnerability Summary" >> EVIDENCE/P09/sca_summary.md
           echo "" >> EVIDENCE/P09/sca_summary.md
-          
+
           # Count vulnerabilities by severity
           if [ -f EVIDENCE/P09/sca_report.json ]; then
             CRITICAL=$(jq '[.matches[]? | select(.vulnerability.severity=="Critical")] | length' EVIDENCE/P09/sca_report.json || echo 0)
@@ -89,7 +89,7 @@ jobs:
             LOW=$(jq '[.matches[]? | select(.vulnerability.severity=="Low")] | length' EVIDENCE/P09/sca_report.json || echo 0)
             NEGLIGIBLE=$(jq '[.matches[]? | select(.vulnerability.severity=="Negligible")] | length' EVIDENCE/P09/sca_report.json || echo 0)
             UNKNOWN=$(jq '[.matches[]? | select(.vulnerability.severity=="Unknown")] | length' EVIDENCE/P09/sca_report.json || echo 0)
-            
+
             echo "| Severity | Count |" >> EVIDENCE/P09/sca_summary.md
             echo "|----------|-------|" >> EVIDENCE/P09/sca_summary.md
             echo "| Critical | $CRITICAL |" >> EVIDENCE/P09/sca_summary.md
@@ -99,7 +99,7 @@ jobs:
             echo "| Negligible | $NEGLIGIBLE |" >> EVIDENCE/P09/sca_summary.md
             echo "| Unknown | $UNKNOWN |" >> EVIDENCE/P09/sca_summary.md
             echo "" >> EVIDENCE/P09/sca_summary.md
-            
+
             # List Critical and High vulnerabilities
             if [ "$CRITICAL" -gt 0 ] || [ "$HIGH" -gt 0 ]; then
               echo "## Critical & High Severity Vulnerabilities" >> EVIDENCE/P09/sca_summary.md
@@ -107,7 +107,7 @@ jobs:
               jq -r '.matches[]? | select(.vulnerability.severity=="Critical" or .vulnerability.severity=="High") | "- **\(.vulnerability.id)** (\(.vulnerability.severity)) in `\(.artifact.name)@\(.artifact.version)` - \(.vulnerability.description // "No description")"' EVIDENCE/P09/sca_report.json >> EVIDENCE/P09/sca_summary.md || true
               echo "" >> EVIDENCE/P09/sca_summary.md
             fi
-            
+
             echo "## Action Items" >> EVIDENCE/P09/sca_summary.md
             echo "" >> EVIDENCE/P09/sca_summary.md
             echo "- Review findings in \`EVIDENCE/P09/sca_report.json\`" >> EVIDENCE/P09/sca_summary.md
@@ -146,4 +146,3 @@ jobs:
                 body: `## SBOM & SCA Scan Results\n\n${summary}\n\nFull artifacts available in Actions run.`
               });
             }
-
