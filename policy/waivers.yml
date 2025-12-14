@@ -1,0 +1,39 @@
+# Policy: Waivers for SBOM & SCA findings
+# See project/69_sbom-vuln-mgmt.md for policy details
+
+waivers:
+  - id: "GHSA-6c5p-j8vq-pqhj"
+    package: "python-jose"
+    version: "3.3.0"
+    severity: "Critical"
+    reason: |
+      Algorithm confusion with OpenSSH ECDSA keys.
+      Mitigated: We use HS256 (HMAC) algorithm, not ECDSA.
+      Affected code path not used in our JWT implementation.
+      Upgrade to 3.4.0+ blocked by dependency conflicts.
+    issue: "https://github.com/Kleshny77/course-project-Kleshny77/issues/7"
+    expires_at: "2026-03-01"
+    approved_by: "security-review"
+    notes: |
+      - Verified: app/auth.py uses ALGORITHM = "HS256"
+      - OpenSSH ECDSA keys not supported in our implementation
+      - Monitor for python-jose 3.4.0 compatibility
+      - Re-evaluate when dependencies allow upgrade
+
+  - id: "GHSA-59g5-xgcq-4qw3"
+    package: "python-multipart"
+    version: "0.0.9"
+    severity: "High"
+    reason: |
+      DoS via malformed multipart/form-data boundary.
+      Risk assessment: Low - file upload endpoint has size limits,
+      authentication required, rate limiting in place.
+      Fix available in 0.0.12+, planned upgrade in next sprint.
+    issue: "https://github.com/Kleshny77/course-project-Kleshny77/issues/8"
+    expires_at: "2026-02-01"
+    approved_by: "security-review"
+    notes: |
+      - Affected: /api/v1/upload endpoint
+      - Current mitigations: file size limit 10MB, auth required
+      - Plan: upgrade to python-multipart 0.0.12+ in P10
+      - Test compatibility before production deployment
