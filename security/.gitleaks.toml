@@ -10,44 +10,26 @@ title = "Study Notes API - Gitleaks Config"
 [allowlist]
 description = "Allowlist for false positives and non-sensitive patterns"
 
-# Paths to ignore (evidence artifacts, test fixtures)
+# Paths to ignore (regex patterns)
 paths = [
-  "EVIDENCE/",
-  "tests/",
-  ".git/",
-  "__pycache__/",
-  "*.pyc",
-  "node_modules/",
-  ".venv/",
-  "venv/",
+  '''EVIDENCE/''',
+  '''tests/''',
+  '''\.git/''',
+  '''__pycache__/''',
+  '''node_modules/''',
+  '''\.venv/''',
+  '''venv/''',
+  '''\.env\.example''',
 ]
 
 # Commits to ignore (if needed)
 commits = []
 
-# Regex patterns that are known false positives
+# Regex patterns for known false positives
 regexes = [
-  # Test/example secrets that are not real
   '''TEST_SECRET_DO_NOT_USE''',
-  # Placeholder patterns
   '''your-secret-here''',
   '''change-me''',
   '''example\.com''',
-  # Documentation examples
-  '''sk_test_[a-zA-Z0-9]{24}''',
+  '''SECRET_KEY_EXAMPLE''',
 ]
-
-# Additional rules to ignore by ID
-# stopwords = []
-
-[[rules]]
-id = "test-fixture-secret"
-description = "Ignore test fixture secrets"
-regex = '''test[_-]?secret[_-]?[a-zA-Z0-9]*'''
-allowlist = { regexes = ['''.*test.*'''] }
-
-[[rules]]
-id = "env-example"
-description = "Ignore .env.example placeholder values"
-path = '''\.env\.example'''
-allowlist = { paths = ['''\.env\.example'''] }
