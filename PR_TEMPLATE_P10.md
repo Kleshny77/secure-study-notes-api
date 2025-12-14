@@ -47,26 +47,24 @@ Regex patterns excluded:
 
 ## Findings Summary
 
-### Semgrep
+### Semgrep (3 findings)
 
-| Level | Count | Action |
-|-------|-------|--------|
-| Error | TBD | Fix or justify |
-| Warning | TBD | Review |
-| Note | TBD | Informational |
+| Finding | Location | Action |
+|---------|----------|--------|
+| py-fastapi-no-auth-check | app/main.py:148 (login) | False positive - login intentionally unauthenticated, added nosemgrep |
+| py-fastapi-no-auth-check | app/main.py:204 (upload) | FIXED - added Depends(get_current_user) |
+| py-unsafe-file-open | app/upload.py:77 | False positive - path validated, added nosemgrep |
 
 ### Gitleaks
 
 | Secrets Found | Action |
 |---------------|--------|
-| TBD | Fix or add to allowlist |
+| 0 | No secrets detected |
 
-## Action Items
+## Fixes Applied
 
-1. Review all Semgrep findings in `EVIDENCE/P10/semgrep.sarif`
-2. Check Gitleaks report for actual secrets
-3. Fix critical issues or document justification
-4. Update allowlist for false positives
+1. **upload endpoint** - Added authentication requirement (Depends(get_current_user))
+2. **False positives** - Added nosemgrep comments with justification
 
 ## Artifacts
 
