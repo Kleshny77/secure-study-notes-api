@@ -1,0 +1,104 @@
+# Custom Semgrep rules for Study Notes API
+# These rules are specific to our FastAPI project
+
+rules:
+  # Rule 1: Detect potential SQL injection through string concatenation
+  - id: python-sql-string-concat
+    languages: [python]
+    message: "Potential SQL injection: avoid string concatenation in SQL queries"
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $QUERY = "..." + $VAR + "..."
+              ...
+              $DB.execute($QUERY, ...)
+          - pattern: |
+              $QUERY = f"...{$VAR}..."
+              ...
+              $DB.execute($QUERY, ...)
+    metadata:
+      category: security
+      cwe: "CWE-89: SQL Injection"
+      owasp: "A03:2021 - Injection"
+
+  # Rule 2: Detect unsafe HTML response with user input (XSS)
+  - id: py-unsafe-html-echo
+    languages: [python]
+    message: "Potentially unsafe output of user data in HTMLResponse"
+    severity: WARNING
+    patterns:
+      - pattern: |
+          HTMLResponse(f"...{$X}...")
+    metadata:
+      category: security
+      cwe: "CWE-79: Cross-site Scripting"
+      owasp: "A03:2021 - Injection"
+
+  # Rule 3: Detect hardcoded secrets in Python code
+  - id: py-hardcoded-secret
+    languages: [python]
+    message: "Hardcoded secret detected. Use environment variables instead."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $VAR = "sk_live_..."
+          - pattern: |
+              $VAR = "sk_test_..."
+          - pattern: |
+              SECRET_KEY = "..."
+          - pattern: |
+              API_KEY = "..."
+          - pattern: |
+              PASSWORD = "..."
+    metadata:
+      category: security
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+
+  # Rule 4: Detect missing authentication on FastAPI endpoints
+  - id: py-fastapi-no-auth-check
+    languages: [python]
+    message: "Endpoint may be missing authentication. Consider adding Depends(get_current_user)"
+    severity: INFO
+    patterns:
+      - pattern: |
+          @$ROUTER.post($PATH)
+          def $FUNC(...):
+              ...
+      - pattern-not: |
+          @$ROUTER.post($PATH)
+          def $FUNC(..., current_user: ... = Depends(...), ...):
+              ...
+    metadata:
+      category: security
+      cwe: "CWE-306: Missing Authentication"
+
+  # Rule 5: Detect unsafe file operations
+  - id: py-unsafe-file-open
+    languages: [python]
+    message: "Potential path traversal: validate file paths before opening"
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: open($PATH, ...)
+          - pattern: Path($PATH).open(...)
+    metadata:
+      category: security
+      cwe: "CWE-22: Path Traversal"
+      owasp: "A01:2021 - Broken Access Control"
+
+  # Rule 6: Detect debug mode in production
+  - id: py-debug-mode-enabled
+    languages: [python]
+    message: "Debug mode should be disabled in production"
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              app = FastAPI(..., debug=True, ...)
+          - pattern: |
+              uvicorn.run(..., reload=True, ...)
+    metadata:
+      category: security
+      cwe: "CWE-489: Active Debug Code"
