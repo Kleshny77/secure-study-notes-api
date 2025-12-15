@@ -72,6 +72,7 @@ def secure_save(base_dir: str, filename_hint: str, data: bytes) -> tuple[bool, s
         return False, "symlink_parent"
 
     # Write file
+    # nosemgrep: py-unsafe-file-open (path already validated above via is_safe_path)
     try:
         root.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as f:

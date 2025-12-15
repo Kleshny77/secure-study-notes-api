@@ -1,0 +1,35 @@
+# Gitleaks configuration for Study Notes API
+# See: https://github.com/gitleaks/gitleaks
+
+title = "Study Notes API - Gitleaks Config"
+
+[extend]
+# Use default rules as base
+# useDefault = true is implicit
+
+[allowlist]
+description = "Allowlist for false positives and non-sensitive patterns"
+
+# Paths to ignore (regex patterns)
+paths = [
+  '''EVIDENCE/''',
+  '''tests/''',
+  '''\.git/''',
+  '''__pycache__/''',
+  '''node_modules/''',
+  '''\.venv/''',
+  '''venv/''',
+  '''\.env\.example''',
+]
+
+# Commits to ignore (if needed)
+commits = []
+
+# Regex patterns for known false positives
+regexes = [
+  '''TEST_SECRET_DO_NOT_USE''',
+  '''your-secret-here''',
+  '''change-me''',
+  '''example\.com''',
+  '''SECRET_KEY_EXAMPLE''',
+]
