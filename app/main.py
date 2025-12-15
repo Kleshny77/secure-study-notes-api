@@ -145,6 +145,7 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     return db_user
 
 
+# nosemgrep: py-fastapi-no-auth-check (login endpoint intentionally unauthenticated)
 @app.post("/api/v1/login")
 def login(
     username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)
@@ -202,8 +203,11 @@ def get_current_user_info(current_user: User = Depends(get_current_user)):
 
 
 @app.post("/upload")
-async def upload_file(file: UploadFile = File(...)):
-    """Upload image file with security validation."""
+async def upload_file(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),  # Auth required
+):
+    """Upload image file with security validation. Requires authentication."""
     # Read file content
     try:
         content = await file.read()
