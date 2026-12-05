@@ -1,5 +1,7 @@
 # Study Notes API
 
+**Русский** · [English](README.en.md)
+
 ![CI](https://github.com/Kleshny77/secure-study-notes-api/actions/workflows/ci-minimal.yml/badge.svg)
 
 FastAPI-сервис личных конспектов с аккаунтами, тегами и загрузкой изображений. Репозиторий объединяет практические задания курса «Разработка безопасного программного обеспечения». В нём есть API, тесты, требования безопасности и решения по архитектуре.
