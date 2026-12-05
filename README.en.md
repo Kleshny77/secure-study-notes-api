@@ -44,9 +44,15 @@ pre-commit install
 
 ### 3. Start the application
 
+Set your own JWT signing key before startup. Store it in the secret store for this environment and reuse it across restarts.
+
 ```bash
+export SECRET_KEY="$(openssl rand -hex 32)"
+export DATABASE_URL="sqlite:///./study_notes.db"
 uvicorn app.main:app --reload
 ```
+
+For Docker Compose, supply that key through the environment or a local `.env` file. The default published port binds to the local machine.
 
 The service is available at `http://localhost:8000`. Open the Swagger API documentation at `http://localhost:8000/docs`.
 
@@ -54,7 +60,7 @@ The service is available at `http://localhost:8000`. Open the Swagger API docume
 
 ### Environment variables
 
-- `SECRET_KEY` sets the JWT signing key. Supply a unique key for production.
+- `SECRET_KEY` is a required JWT signing key of at least 32 bytes. Startup rejects an empty or short value and the former example key.
 - `UPLOAD_DIR` sets the upload directory. The default is `./uploads`.
 
 ### Database
@@ -329,7 +335,7 @@ pre-commit run --all-files
 6. **Secret management**
    - Environmental configuration for secrets
    - Log redaction
-   - A warning when the JWT signing key falls back to the development default
+   - Required JWT signing key validation at startup
 
 7. **Error handling**
    - RFC 7807 error responses

@@ -1,8 +1,9 @@
-fastapi==0.112.2
+fastapi==0.165.2
+starlette==1.10.0
 uvicorn==0.30.5
-python-multipart==0.0.9
+python-multipart==0.0.34
 sqlalchemy==2.0.35
 pydantic==2.9.2
 email-validator==2.2.0
 bcrypt==4.1.2
-python-jose[cryptography]==3.3.0
+PyJWT==2.15.1

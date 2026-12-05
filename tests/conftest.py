@@ -1,6 +1,7 @@
 """Pytest configuration and fixtures."""
 
 import os
+from secrets import token_urlsafe
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,11 @@ from app.main import app
 
 # Use separate test database
 TEST_DB = "test_study_notes.db"
+
+
+@pytest.fixture(autouse=True)
+def configured_signing_key(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", token_urlsafe(48))
 
 
 @pytest.fixture(scope="function")
