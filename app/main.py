@@ -29,6 +29,7 @@ from app.schemas import UserCreate, UserResponse
 from app.security import check_login_rate_limit, record_login_attempt, sanitize_input
 from app.upload import secure_save
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     get_signing_key()

@@ -28,7 +28,9 @@ def get_signing_key() -> str:
         or not key.strip()
         or sha256(key_bytes).hexdigest() == _LEGACY_KEY_DIGEST
     ):
-        raise RuntimeError("SECRET_KEY must be an independently generated key of at least 32 bytes")
+        raise RuntimeError(
+            "SECRET_KEY must be an independently generated key of at least 32 bytes"
+        )
     return key
 
 
