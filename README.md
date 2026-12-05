@@ -1,8 +1,10 @@
 # Study Notes API
 
-![CI](https://github.com/Kleshny77/course-project-Kleshny77/actions/workflows/ci-minimal.yml/badge.svg)
+![CI](https://github.com/Kleshny77/secure-study-notes-api/actions/workflows/ci-minimal.yml/badge.svg)
 
-Сервис для создания личных конспектов с тегами на базе FastAPI.
+FastAPI-сервис личных конспектов с аккаунтами, тегами и загрузкой изображений. Репозиторий объединяет практические задания курса «Разработка безопасного программного обеспечения». В нём есть API, тесты, требования безопасности и решения по архитектуре.
+
+[Модель угроз](docs/threat-model/) · [Требования безопасности](docs/security-nfr/) · [Архитектурные решения](docs/adr/)
 
 ## Содержание
 - [Требования окружения](#требования-окружения)
