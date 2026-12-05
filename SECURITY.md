@@ -8,4 +8,4 @@
 # Контакты студента
 - ФИО: Самсонов Артём Арменович
 - Telegram: @sass_m
-- Email: 144159993+Kleshny77@users.noreply.github.com
+- [Report a vulnerability privately through GitHub](https://github.com/Kleshny77/secure-study-notes-api/security/advisories/new)
