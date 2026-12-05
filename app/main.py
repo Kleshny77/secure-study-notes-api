@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import (
     Depends,
@@ -14,7 +15,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from app.auth import create_access_token, get_current_user, get_password_hash
+from app.auth import (
+    create_access_token,
+    get_current_user,
+    get_password_hash,
+    get_signing_key,
+)
 from app.database import get_db, init_db
 from app.errors import problem
 from app.models import User
@@ -23,8 +29,19 @@ from app.schemas import UserCreate, UserResponse
 from app.security import check_login_rate_limit, record_login_attempt, sanitize_input
 from app.upload import secure_save
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    get_signing_key()
+    init_db()
+    yield
+
+
 app = FastAPI(
-    title="Study Notes API", version="0.1.0", description="Личные конспекты с тегами"
+    title="Study Notes API",
+    version="0.1.0",
+    description="Личные конспекты с тегами",
+    lifespan=lifespan,
 )
 
 # CORS configuration
@@ -37,12 +54,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-# Initialize database on startup
-@app.on_event("startup")
-def on_startup():
-    init_db()
 
 
 # Include routers

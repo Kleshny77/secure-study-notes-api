@@ -7,11 +7,11 @@ services:
       dockerfile: Dockerfile
     image: ${IMAGE_NAME:-study-notes-api}:${IMAGE_TAG:-latest}
     ports:
-      - "${PORT:-8000}:8000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8000}:8000"
     environment:
       - APP_ENV=${APP_ENV:-dev}
-      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
-      - DATABASE_URL=${DATABASE_URL:-sqlite:///./study_notes.db}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in the shell or .env}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/study_notes.db}
       - UPLOAD_DIR=${UPLOAD_DIR:-./uploads}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:8000}
     volumes:
